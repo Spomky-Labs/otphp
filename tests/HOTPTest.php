@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OTPHP\Test;
 
 use InvalidArgumentException;
+use OTPHP\Exception\InvalidParameterException;
 use OTPHP\HOTP;
 use const PHP_INT_MAX;
 use const PHP_INT_MIN;
@@ -343,6 +344,16 @@ final class HOTPTest extends TestCase
         $htop->setParameter('counter', '0042');
 
         static::assertSame(42, $htop->getCounter());
+    }
+
+    #[Test]
+    public function aNegativeZeroPaddedCounterKeepsItsSign(): void
+    {
+        $htop = HOTP::createFromSecret('JDDK4U6G3BJLEZ7Y');
+
+        $this->expectException(InvalidParameterException::class);
+        $this->expectExceptionMessage('Counter must be at least 0.');
+        $htop->setParameter('counter', '-0042');
     }
 
     #[Test]

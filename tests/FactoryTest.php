@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OTPHP\Test;
 
 use function ini_get;
+use function ini_set;
 use InvalidArgumentException;
 use OTPHP\Exception\InvalidProvisioningUriException;
 use OTPHP\Factory;
@@ -12,8 +13,14 @@ use OTPHP\HOTP;
 use OTPHP\InternalClock;
 use OTPHP\TOTP;
 use const PHP_INT_MAX;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use function preg_last_error;
+use function preg_last_error_msg;
+use const PREG_NO_ERROR;
+use function sprintf;
+use function str_repeat;
 use function strlen;
 
 /**
@@ -356,6 +363,72 @@ final class FactoryTest extends TestCase
 
         static::assertInstanceOf(TOTP::class, $totp);
         static::assertSame(60, $totp->getPeriod());
+    }
+
+    /**
+     * The PCRE backtracking limit is lowered to count the work done on the value: a long run of zeros followed by a
+     * non-digit must be refused without exhausting it.
+     */
+    #[Test]
+    #[DataProvider('dataNumericQueryKeys')]
+    public function aLongZeroPaddedMalformedNumericQueryKeyIsRejectedWithinTheBacktrackingLimit(
+        string $type,
+        string $parameter
+    ): void {
+        $uri = sprintf(
+            'otpauth://%s/Alice?secret=JDDK4U6G3BJLEZ7Y&%s=%sx',
+            $type,
+            $parameter,
+            str_repeat('0', 10_000)
+        );
+        $backtrackLimit = ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', '1000');
+
+        try {
+            Factory::loadFromProvisioningUri($uri, new InternalClock());
+            static::fail('The provisioning URI should have been rejected.');
+        } catch (InvalidProvisioningUriException $exception) {
+            static::assertSame('Not a valid OTP provisioning URI', $exception->getMessage());
+            static::assertSame(PREG_NO_ERROR, preg_last_error(), preg_last_error_msg());
+        } finally {
+            ini_set('pcre.backtrack_limit', $backtrackLimit);
+        }
+    }
+
+    #[Test]
+    #[DataProvider('dataNumericQueryKeys')]
+    public function aLongZeroPaddedNumericQueryKeyIsStillAcceptedWithinTheBacktrackingLimit(
+        string $type,
+        string $parameter
+    ): void {
+        $uri = sprintf(
+            'otpauth://%s/Alice?secret=JDDK4U6G3BJLEZ7Y&%s=%s8',
+            $type,
+            $parameter,
+            str_repeat('0', 10_000)
+        );
+        $backtrackLimit = ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', '1000');
+
+        try {
+            $otp = Factory::loadFromProvisioningUri($uri, new InternalClock());
+            static::assertSame(PREG_NO_ERROR, preg_last_error(), preg_last_error_msg());
+        } finally {
+            ini_set('pcre.backtrack_limit', $backtrackLimit);
+        }
+
+        static::assertSame(8, $otp->getParameter($parameter));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function dataNumericQueryKeys(): iterable
+    {
+        yield 'counter' => ['hotp', 'counter'];
+        yield 'digits' => ['totp', 'digits'];
+        yield 'period' => ['totp', 'period'];
+        yield 'epoch' => ['totp', 'epoch'];
     }
 
     #[Test]
