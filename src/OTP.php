@@ -11,6 +11,7 @@ use Exception;
 use function in_array;
 use function is_int;
 use function is_string;
+use function ltrim;
 use OTPHP\Exception\InvalidLabelException;
 use OTPHP\Exception\InvalidParameterException;
 use OTPHP\Exception\ParameterNotFoundException;
@@ -422,8 +423,11 @@ abstract class OTP implements OTPInterface
         if (is_int($value)) {
             return $value;
         }
-        if (is_string($value) && preg_match('/^\s*([+-]?)0*(\d+)\s*$/', $value, $matches) === 1) {
-            $integer = ($matches[1] === '-' && $matches[2] !== '0' ? '-' : '') . $matches[2];
+        // One quantifier matches the digits and the zero padding is stripped afterwards: with "0*(\d+)", the regex
+        // engine tries every split of a run of zeros, which takes a time quadratic in the length of the value.
+        if (is_string($value) && preg_match('/^\s*([+-]?)(\d+)\s*$/', $value, $matches) === 1) {
+            $digits = ltrim($matches[2], '0');
+            $integer = $digits === '' ? '0' : ($matches[1] === '-' ? '-' : '') . $digits;
             if ((string) (int) $integer === $integer) {
                 return (int) $integer;
             }
