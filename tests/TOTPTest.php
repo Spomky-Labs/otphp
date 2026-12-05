@@ -17,6 +17,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use RuntimeException;
+use function str_repeat;
 use function strlen;
 
 /**
@@ -154,6 +155,9 @@ final class TOTPTest extends TestCase
         yield 'empty' => ['period', ''];
         yield 'float' => ['period', 30.0];
         yield 'null' => ['epoch', null];
+        yield 'sign only' => ['period', '-'];
+        yield 'zero-padded, then trailing characters' => ['period', '000x'];
+        yield 'zero-padded, out of the integer range' => ['epoch', '000' . PHP_INT_MAX . '0'];
     }
 
     #[Test]
@@ -181,6 +185,11 @@ final class TOTPTest extends TestCase
         yield 'zero' => ['epoch', '0', 0];
         yield 'negative zero' => ['epoch', '-0', 0];
         yield 'largest integer' => ['epoch', (string) PHP_INT_MAX, PHP_INT_MAX];
+        yield 'several zeros' => ['epoch', '000', 0];
+        yield 'negative zero, zero-padded' => ['epoch', '-000', 0];
+        yield 'signed and zero-padded' => ['period', '+0060', 60];
+        yield 'zero-padded largest integer' => ['epoch', '000' . PHP_INT_MAX, PHP_INT_MAX];
+        yield 'long zero padding' => ['digits', str_repeat('0', 10_000) . '8', 8];
     }
 
     #[Test]
