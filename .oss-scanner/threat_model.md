@@ -50,12 +50,12 @@ What is trusted:
 - HOTP: only the counters from the given counter (or the current one) to that counter plus `window` are accepted, a
   counter lower than the current one is rejected, and after a success the counter moves past the accepted value, so
   the same object does not accept the code again.
-- TOTP: only the time steps of `timestamp - leeway`, `timestamp` and `timestamp + leeway` are accepted, and the leeway
-  must be lower than the period.
-- Every way of setting a parameter (`create*()`, `with*()`, `set*()`, `setParameter()`, `withParameter()`, the
-  factory) applies the same validation (`OTP::getParameterMap()` and its overrides in `HOTP` and `TOTP`): a digest
-  from `hash_hmac_algos()` of at least 19 bytes, 1 to 10 digits, a period of at least 1, an epoch and a counter of at
-  least 0, a non-empty label and issuer checked against the colon rules of the Google Authenticator label format.
+- TOTP: only the time steps of `timestamp - leeway`, `timestamp` and `timestamp + leeway` are accepted.
+- The factory applies to every key of a provisioning URI the validation of `OTP::getParameterMap()` and its
+  overrides in `HOTP` and `TOTP`: a digest from `hash_hmac_algos()` of at least 19 bytes, 1 to 10 digits, a period of
+  at least 1, an epoch and a counter of at least 0, a non-empty label and issuer checked against the colon rules of
+  the Google Authenticator label format. `setLabel()`, `withLabel()`, `setIssuer()` and `withIssuer()` apply the
+  same label and issuer rules.
 - `Factory::loadFromProvisioningUri()` either returns an object that satisfies the properties above or throws
   `InvalidProvisioningUriException`. No URI key reaches an internal property of the object: only `label` and `issuer`
   map to their own properties, through their validation; every other key goes to the parameter bag.
