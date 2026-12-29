@@ -98,9 +98,12 @@ PHPUnit is not a Composer dependency of this repository: run it as the CI does, 
   successful verification; a timing difference in `verify()` that reveals the expected code; a generated secret that
   is shorter than requested or not random.
 - Medium: a provisioning URI that makes the factory, or the object it returns, throw anything other than the
-  documented exceptions, leaves the object in an inconsistent state, or bypasses the label and issuer validation; a
-  label or issuer value that adds or overrides a parameter of the generated provisioning URI; a single call on
-  attacker input that costs the server disproportionately (unbounded loop or memory).
+  documented exceptions, or that leaves the object in a state that changes the codes it generates or accepts; a label
+  or issuer value that adds or overrides a parameter of the generated provisioning URI; a single call on attacker
+  input that costs the server disproportionately (unbounded loop or memory).
+- Low: a label or issuer that bypasses the validation, or a combination of both that `getProvisioningUri()` refuses
+  with a documented exception, when the codes and the other parameters of the URI are not affected. Such a report is
+  handled as a hardening, in a public pull request, unless it shows an effect beyond the label and the issuer.
 - Low: defense in depth, misleading exception messages, disclosure of non-sensitive internals, a denial of service
   that needs sustained traffic, a problem that only appears when the application itself passes a value outside the
   range documented by the PHPDoc types.
@@ -111,6 +114,8 @@ For calibration, the published advisories were rated as follows:
   generation: medium.
 - GHSA-2jx3-65f3-xr8r, mass assignment of internal properties from the query of a provisioning URI (state corruption,
   uncaught `TypeError`, label validation bypass): medium.
+- GHSA-h38w-h2gf-6qv2, encoded colon accepted at the start of the account name in a label, without effect inside the
+  library: low.
 
 ## Anything to leave alone
 
