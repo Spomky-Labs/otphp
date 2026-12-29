@@ -50,6 +50,6 @@ The non-trivial logic in `OTP::validateLabel()` implements the Google Authentica
 ## Repository conventions
 
 - `declare(strict_types=1);` everywhere; PSR-12 + extensive PHPStan/ECS/Rector rule sets (see `.ci-tools/ecs.php` and `.ci-tools/phpstan.neon` — phpstan level `max` with bleeding-edge rules and several third-party rule sets).
-- Branch naming uses `<major>.<minor>.x` (current: `11.4.x`). The active development branch is also the PR base.
+- Branch naming uses `<major>.<minor>.x`. The maintained versions are listed on the [roadmap](https://docs.spomky-labs.com/roadmap/#calendar): check it before choosing the base of a PR. A bug fix targets the oldest version that still receives bug fixes, a security fix the oldest one that still receives security fixes.
 - PHPDoc types use `non-empty-string`, `positive-int`, and `0|positive-int` extensively; preserve these when editing — PHPStan will catch regressions.
 - `tests/` uses the `OTPHP\Test\` namespace and PHPUnit 11.
